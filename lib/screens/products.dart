@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../store.dart';
 import '../ui.dart';
-import '../voice.dart';
 
 class ProductsScreen extends StatefulWidget {
   const ProductsScreen({super.key});
@@ -34,7 +33,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                   hintText: 'Search name or barcode',
                   prefixIcon: const Icon(Icons.search_rounded),
                   isDense: true,
-                  suffixIcon: q.isEmpty ? MicButton(_search) : IconButton(icon: const Icon(Icons.close_rounded), onPressed: _search.clear),
+                  suffixIcon: q.isEmpty ? null : IconButton(icon: const Icon(Icons.close_rounded), onPressed: _search.clear),
                 ),
               ),
             ),
@@ -225,14 +224,14 @@ class _ProductFormState extends State<ProductForm> {
             TextFormField(
               controller: _name,
               textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(labelText: 'Product name', prefixIcon: const Icon(Icons.label_outline_rounded), suffixIcon: MicButton(_name)),
+              decoration: const InputDecoration(labelText: 'Product name', prefixIcon: Icon(Icons.label_outline_rounded)),
               validator: (v) => (v ?? '').trim().isEmpty ? 'Required' : null,
             ),
             const SizedBox(height: 14),
             TextFormField(
               controller: _urdu,
               textDirection: TextDirection.rtl,
-              decoration: InputDecoration(labelText: 'Urdu name (optional)', hintText: 'چینی', prefixIcon: const Icon(Icons.translate_rounded), suffixIcon: MicButton(_urdu)),
+              decoration: const InputDecoration(labelText: 'Urdu name (optional)', hintText: 'چینی', prefixIcon: Icon(Icons.translate_rounded)),
             ),
             const SizedBox(height: 14),
             TextFormField(

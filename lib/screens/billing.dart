@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../store.dart';
 import '../ui.dart';
-import '../voice.dart';
 import 'customers.dart';
 import 'invoice.dart';
 
@@ -20,7 +19,7 @@ class _BillingScreenState extends State<BillingScreen> {
   @override
   void initState() {
     super.initState();
-    _search.addListener(() => setState(() {})); // also catches voice input
+    _search.addListener(() => setState(() {}));
   }
 
   int get _subtotal => _cart.fold(0, (s, l) => s + l.total);
@@ -138,7 +137,7 @@ class _BillingScreenState extends State<BillingScreen> {
                 decoration: InputDecoration(
                   hintText: 'Search item name or code',
                   prefixIcon: const Icon(Icons.search_rounded),
-                  suffixIcon: _search.text.isEmpty ? MicButton(_search) : IconButton(icon: const Icon(Icons.close_rounded), onPressed: _search.clear),
+                  suffixIcon: _search.text.isEmpty ? null : IconButton(icon: const Icon(Icons.close_rounded), onPressed: _search.clear),
                 ),
               ),
             ),

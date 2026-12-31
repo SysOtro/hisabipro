@@ -19,7 +19,7 @@ class Shop {
 }
 
 class Product {
-  /// [urdu] is an optional Urdu name so Urdu voice search finds the item.
+  /// [urdu] is an optional Urdu name, also matched by search.
   String id, name, urdu, barcode, unit;
   int buy, sell;
   double qty, lowAt;

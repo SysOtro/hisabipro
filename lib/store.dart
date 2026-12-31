@@ -4,6 +4,8 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'demo.dart';
+
 String newId() => DateTime.now().microsecondsSinceEpoch.toString();
 String hashPass(String p) => sha256.convert(utf8.encode('hisabipro:$p')).toString();
 
@@ -17,14 +19,25 @@ class Shop {
 }
 
 class Product {
-  String id, name, barcode, unit;
+  /// [urdu] is an optional Urdu name so Urdu voice search finds the item.
+  String id, name, urdu, barcode, unit;
   int buy, sell;
   double qty, lowAt;
-  Product({String? id, required this.name, this.barcode = '', this.unit = 'pcs', required this.buy, required this.sell, this.qty = 0, this.lowAt = 5}) : id = id ?? newId();
+  Product({String? id, required this.name, this.urdu = '', this.barcode = '', this.unit = 'pcs', required this.buy, required this.sell, this.qty = 0, this.lowAt = 5}) : id = id ?? newId();
   bool get isLow => qty <= lowAt;
-  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'barcode': barcode, 'unit': unit, 'buy': buy, 'sell': sell, 'qty': qty, 'lowAt': lowAt};
-  factory Product.fromJson(Map j) =>
-      Product(id: j['id'], name: j['name'], barcode: j['barcode'], unit: j['unit'], buy: j['buy'], sell: j['sell'], qty: (j['qty'] as num).toDouble(), lowAt: (j['lowAt'] as num).toDouble());
+  bool matches(String q) => name.toLowerCase().contains(q) || urdu.contains(q) || barcode.contains(q);
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'urdu': urdu, 'barcode': barcode, 'unit': unit, 'buy': buy, 'sell': sell, 'qty': qty, 'lowAt': lowAt};
+  factory Product.fromJson(Map j) => Product(
+    id: j['id'],
+    name: j['name'],
+    urdu: j['urdu'] ?? '',
+    barcode: j['barcode'],
+    unit: j['unit'],
+    buy: j['buy'],
+    sell: j['sell'],
+    qty: (j['qty'] as num).toDouble(),
+    lowAt: (j['lowAt'] as num).toDouble(),
+  );
 }
 
 class Customer {
@@ -51,6 +64,7 @@ class Invoice {
   final DateTime date;
   final String? customerId;
   final String customerName;
+  final String method; // Cash, Card or Khata
   final List<Line> lines;
   final double taxRate;
   bool returned;
@@ -60,6 +74,7 @@ class Invoice {
     required this.date,
     this.customerId,
     this.customerName = 'Walk-in customer',
+    this.method = 'Cash',
     required this.lines,
     this.discount = 0,
     this.taxRate = 0,
@@ -79,6 +94,7 @@ class Invoice {
     'date': date.toIso8601String(),
     'customerId': customerId,
     'customerName': customerName,
+    'method': method,
     'lines': lines.map((l) => l.toJson()).toList(),
     'discount': discount,
     'taxRate': taxRate,
@@ -91,6 +107,7 @@ class Invoice {
     date: DateTime.parse(j['date']),
     customerId: j['customerId'],
     customerName: j['customerName'],
+    method: j['method'] ?? 'Cash',
     lines: [for (final l in j['lines']) Line.fromJson(l)],
     discount: j['discount'],
     taxRate: (j['taxRate'] as num).toDouble(),
@@ -112,7 +129,10 @@ class KhataEntry {
 // ponytail: all data is one JSON string in shared_preferences. Fine for a small shop;
 // move to sqflite if it grows to thousands of bills.
 class Store extends ChangeNotifier {
+  static const demoEmail = 'demo@gmail.com', demoPass = 'demo';
   SharedPreferences? _prefs;
+  String _key = 'data'; // 'demo' while the demo store is open, so it never touches the real shop
+  bool get isDemo => _key == 'demo';
 
   Shop? shop;
   bool loggedIn = false;
@@ -125,8 +145,16 @@ class Store extends ChangeNotifier {
   /// Until load() is called the store is in-memory only (used by tests).
   Future<void> load() async {
     _prefs = await SharedPreferences.getInstance();
-    final data = _prefs!.getString('data');
-    if (data != null) _fromJson(jsonDecode(data));
+    _key = _prefs!.getString('active') ?? 'data';
+    _read();
+  }
+
+  void _read() => _fromJson(jsonDecode(_prefs?.getString(_key) ?? '{}'));
+
+  void _use(String key) {
+    _key = key;
+    _prefs?.setString('active', key);
+    _read();
   }
 
   Map<String, dynamic> toJson() => {
@@ -152,7 +180,7 @@ class Store extends ChangeNotifier {
   /// Updates the UI and saves everything on the phone.
   void save() {
     notifyListeners();
-    _prefs?.setString('data', jsonEncode(toJson()));
+    _prefs?.setString(_key, jsonEncode(toJson()));
   }
 
   // ---------- account ----------
@@ -163,6 +191,13 @@ class Store extends ChangeNotifier {
   }
 
   bool login(String email, String pass) {
+    if (email.trim().toLowerCase() == demoEmail && pass == demoPass) {
+      _use('demo');
+      if (shop == null) seedDemo(this);
+      loggedIn = true;
+      save();
+      return true;
+    }
     final s = shop;
     if (s == null || s.email.toLowerCase() != email.trim().toLowerCase() || s.passHash != hashPass(pass)) return false;
     loggedIn = true;
@@ -173,6 +208,7 @@ class Store extends ChangeNotifier {
   void logout() {
     loggedIn = false;
     save();
+    if (isDemo) _use('data');
   }
 
   // ---------- products ----------
@@ -222,12 +258,13 @@ class Store extends ChangeNotifier {
 
   // ---------- billing ----------
   /// Creates the invoice, reduces stock and puts any unpaid balance in the customer's khata.
-  Invoice checkout({required List<Line> lines, int discount = 0, required int paid, Customer? customer}) {
+  Invoice checkout({required List<Line> lines, int discount = 0, required int paid, Customer? customer, String method = 'Cash'}) {
     final inv = Invoice(
       no: nextNo,
       date: DateTime.now(),
       customerId: customer?.id,
       customerName: customer?.name ?? 'Walk-in customer',
+      method: method,
       lines: lines,
       discount: discount,
       taxRate: shop?.taxRate ?? 0,

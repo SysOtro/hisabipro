@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../store.dart';
 import '../ui.dart';
@@ -191,6 +192,21 @@ class _CustomersScreenState extends State<CustomersScreen> {
   );
 }
 
+/// Pakistani local number (03xx…) to the international form WhatsApp needs (923xx…).
+String waNumber(String phone) {
+  var d = phone.replaceAll(RegExp(r'\D'), '');
+  if (d.startsWith('00')) d = d.substring(2);
+  if (d.startsWith('0')) d = '92${d.substring(1)}';
+  return d;
+}
+
+Future<void> remindOnWhatsApp(BuildContext context, Customer c, int balance) async {
+  if (c.phone.trim().isEmpty) return toast(context, "Add ${c.name}'s phone number first");
+  final msg = 'Assalam o Alaikum ${c.name}, your balance at ${store.shop?.name ?? 'our shop'} is ${rs(balance)}. Please pay at your earliest. Thank you!';
+  final ok = await launchUrl(Uri.parse('https://wa.me/${waNumber(c.phone)}?text=${Uri.encodeComponent(msg)}'), mode: LaunchMode.externalApplication);
+  if (!ok && context.mounted) toast(context, 'Could not open WhatsApp');
+}
+
 // ---------------- Khata ----------------
 class KhataScreen extends StatelessWidget {
   final Customer c;
@@ -276,8 +292,12 @@ class KhataScreen extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       rs(bal.abs()),
-                      style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: bal > 0 ? danger : brand),
+                      style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: bal > 0 ? danger : brand),
                     ),
+                    if (bal > 0) ...[
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(onPressed: () => remindOnWhatsApp(context, c, bal), icon: const Icon(Icons.chat_rounded), label: const Text('Remind on WhatsApp')),
+                    ],
                   ],
                 ),
               ),

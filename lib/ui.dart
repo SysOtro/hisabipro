@@ -15,7 +15,7 @@ ThemeData buildTheme(Brightness b) {
       centerTitle: false,
       scrolledUnderElevation: 1,
       backgroundColor: b == Brightness.light ? const Color(0xFFF6F8F7) : scheme.surface,
-      titleTextStyle: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: scheme.onSurface),
+      titleTextStyle: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: scheme.onSurface),
     ),
     cardTheme: CardThemeData(
       elevation: 0,
@@ -27,6 +27,7 @@ ThemeData buildTheme(Brightness b) {
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
+      isDense: true,
       filled: true,
       fillColor: scheme.surfaceContainerLowest,
       border: OutlineInputBorder(borderRadius: radius),
@@ -37,14 +38,14 @@ ThemeData buildTheme(Brightness b) {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size.fromHeight(52),
+        minimumSize: const Size.fromHeight(48),
         shape: RoundedRectangleBorder(borderRadius: radius),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size(0, 48),
+        minimumSize: const Size(0, 44),
         shape: RoundedRectangleBorder(borderRadius: radius),
       ),
     ),

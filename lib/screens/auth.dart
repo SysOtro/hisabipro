@@ -156,11 +156,21 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
       const SizedBox(height: 24),
       FilledButton(onPressed: _submit, child: const Text('Sign in')),
-      const SizedBox(height: 12),
+      const SizedBox(height: 8),
+      TextButton.icon(
+        onPressed: () {
+          _email.text = Store.demoEmail;
+          _pass.text = Store.demoPass;
+          _submit();
+        },
+        icon: const Icon(Icons.storefront_rounded),
+        label: const Text('Try demo store (demo@gmail.com / demo)'),
+      ),
       TextButton(
         onPressed: () async {
-          if (await confirm(context, 'Create new shop?', 'This phone already has a shop account. Creating a new one replaces its login details (your stock and bills are kept).', ok: 'Continue') &&
-              context.mounted) {
+          if (store.shop == null ||
+              await confirm(context, 'Create new shop?', 'This phone already has a shop account. Creating a new one replaces its login details (your stock and bills are kept).', ok: 'Continue') &&
+                  context.mounted) {
             Navigator.push(context, MaterialPageRoute(builder: (_) => const RegisterScreen()));
           }
         },
@@ -250,7 +260,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ),
       const SizedBox(height: 24),
       FilledButton(onPressed: _submit, child: const Text('Create account')),
-      if (store.shop != null) ...[const SizedBox(height: 12), TextButton(onPressed: () => Navigator.maybePop(context), child: const Text('Back to sign in'))],
+      const SizedBox(height: 12),
+      TextButton(
+        onPressed: () => Navigator.canPop(context) ? Navigator.pop(context) : Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginScreen())),
+        child: const Text('Already have an account or want the demo? Sign in'),
+      ),
     ],
   );
 }

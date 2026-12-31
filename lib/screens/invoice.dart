@@ -134,7 +134,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                   if (inv.discount > 0) row('Discount', '- ${rs(inv.discount)}'),
                   if (inv.tax > 0) row('Tax (${qtyStr(inv.taxRate)}%)', rs(inv.tax)),
                   row('Total', rs(inv.total), bold: true),
-                  row('Paid', rs(inv.paid)),
+                  row('Paid (${inv.method})', rs(inv.paid)),
                   if (inv.due > 0) row('Balance (credit)', rs(inv.due), bold: true, c: danger),
                 ],
               ),

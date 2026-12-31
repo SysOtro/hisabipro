@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../store.dart';
 import '../ui.dart';
+import '../voice.dart';
 
 class ProductsScreen extends StatefulWidget {
   const ProductsScreen({super.key});
@@ -18,7 +19,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
     listenable: Listenable.merge([store, _search]),
     builder: (context, _) {
       final q = _search.text.trim().toLowerCase();
-      final list = store.products.where((p) => (!_lowOnly || p.isLow) && (q.isEmpty || p.name.toLowerCase().contains(q) || p.barcode.contains(q))).toList();
+      final list = store.products.where((p) => (!_lowOnly || p.isLow) && (q.isEmpty || p.matches(q))).toList();
       final stockValue = store.products.fold(0.0, (s, p) => s + p.buy * (p.qty > 0 ? p.qty : 0));
       return Scaffold(
         appBar: AppBar(title: const Text('Products & Stock')),
@@ -33,7 +34,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                   hintText: 'Search name or barcode',
                   prefixIcon: const Icon(Icons.search_rounded),
                   isDense: true,
-                  suffixIcon: q.isEmpty ? null : IconButton(icon: const Icon(Icons.close_rounded), onPressed: _search.clear),
+                  suffixIcon: q.isEmpty ? MicButton(_search) : IconButton(icon: const Icon(Icons.close_rounded), onPressed: _search.clear),
                 ),
               ),
             ),
@@ -170,6 +171,7 @@ class _ProductFormState extends State<ProductForm> {
   final _form = GlobalKey<FormState>();
   late final p = widget.product;
   late final _name = TextEditingController(text: p?.name);
+  late final _urdu = TextEditingController(text: p?.urdu);
   late final _barcode = TextEditingController(text: p?.barcode ?? widget.barcode);
   late final _buy = TextEditingController(text: p == null ? '' : '${p!.buy}');
   late final _sell = TextEditingController(text: p == null ? '' : '${p!.sell}');
@@ -182,6 +184,7 @@ class _ProductFormState extends State<ProductForm> {
     final prod = p ?? Product(name: '', buy: 0, sell: 0);
     prod
       ..name = _name.text.trim()
+      ..urdu = _urdu.text.trim()
       ..barcode = _barcode.text.trim()
       ..unit = _unit
       ..buy = int.tryParse(_buy.text) ?? 0
@@ -222,8 +225,14 @@ class _ProductFormState extends State<ProductForm> {
             TextFormField(
               controller: _name,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(labelText: 'Product name', prefixIcon: Icon(Icons.label_outline_rounded)),
+              decoration: InputDecoration(labelText: 'Product name', prefixIcon: const Icon(Icons.label_outline_rounded), suffixIcon: MicButton(_name)),
               validator: (v) => (v ?? '').trim().isEmpty ? 'Required' : null,
+            ),
+            const SizedBox(height: 14),
+            TextFormField(
+              controller: _urdu,
+              textDirection: TextDirection.rtl,
+              decoration: InputDecoration(labelText: 'Urdu name (optional)', hintText: 'چینی', prefixIcon: const Icon(Icons.translate_rounded), suffixIcon: MicButton(_urdu)),
             ),
             const SizedBox(height: 14),
             TextFormField(

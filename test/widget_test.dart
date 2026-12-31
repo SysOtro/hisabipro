@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hisabipro/screens/customers.dart';
 import 'package:hisabipro/store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -59,5 +60,29 @@ void main() {
 
     expect(s.login('A@B.co ', 'secret'), isTrue);
     expect(s.login('a@b.co', 'wrong'), isFalse);
+  });
+
+  test('demo login opens a separate seeded store, logout returns to the real shop', () async {
+    SharedPreferences.setMockInitialValues({});
+    final s = Store();
+    await s.load();
+    s.register(Shop(name: 'Real Shop', owner: 'A', email: 'a@b.co', passHash: hashPass('secret')));
+    s.logout();
+
+    expect(s.login('Demo@gmail.com', 'demo'), isTrue);
+    expect(s.isDemo, isTrue);
+    expect(s.shop!.name, 'Demo Kiryana Store');
+    expect(s.products.length, greaterThan(100));
+    expect(s.invoices.map((i) => i.method).toSet(), {'Cash', 'Card', 'Khata'});
+    expect(s.totalReceivable, greaterThan(0));
+    expect(s.products.where((p) => p.matches('چینی')), isNotEmpty);
+
+    s.logout();
+    expect(s.isDemo, isFalse);
+    expect(s.shop!.name, 'Real Shop');
+    expect(s.products, isEmpty);
+
+    expect(waNumber('0300 1234567'), '923001234567');
+    expect(waNumber('+92 300-1234567'), '923001234567');
   });
 }

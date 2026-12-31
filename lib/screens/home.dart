@@ -110,9 +110,9 @@ class _Dashboard extends StatelessWidget {
           const SizedBox(height: 16),
           // hero card
           Container(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(20),
               gradient: const LinearGradient(colors: [Color(0xFF16A34A), Color(0xFF14532D)], begin: Alignment.topLeft, end: Alignment.bottomRight),
               boxShadow: [BoxShadow(color: brand.withValues(alpha: .3), blurRadius: 20, offset: const Offset(0, 8))],
             ),
@@ -124,7 +124,7 @@ class _Dashboard extends StatelessWidget {
                 FittedBox(
                   child: Text(
                     rs(total),
-                    style: const TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w900),
+                    style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -157,7 +157,7 @@ class _Dashboard extends StatelessWidget {
             physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 10,
             crossAxisSpacing: 10,
-            childAspectRatio: .82,
+            childAspectRatio: .9,
             children: [
               _Action(Icons.point_of_sale_rounded, 'New Bill', const Color(0xFF16A34A), () => push(context, const BillingScreen())),
               _Action(Icons.inventory_2_rounded, 'Products', const Color(0xFF2563EB), () => onTab(2)),
@@ -249,7 +249,7 @@ class InvoiceTile extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: const TextStyle(fontWeight: FontWeight.w600),
       ),
-      subtitle: Text('${dateStr(inv.date)} · ${inv.lines.length} item${inv.lines.length == 1 ? '' : 's'}'),
+      subtitle: Text('${dateStr(inv.date)} · ${inv.method}'),
       trailing: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -384,7 +384,7 @@ class _MoreTab extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           Center(
-            child: Text('HisabiPRO v1.0 · Offline-first', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
+            child: Text('HisabiPRO v1.0 · Offline-first${store.isDemo ? ' · Demo store' : ''}', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12)),
           ),
         ],
       ),

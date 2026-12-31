@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../store.dart';
 import '../ui.dart';
+import '../voice.dart';
 import 'customers.dart';
 import 'invoice.dart';
 
@@ -15,6 +16,12 @@ class _BillingScreenState extends State<BillingScreen> {
   final _search = TextEditingController();
   final _cart = <Line>[];
   int _discount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _search.addListener(() => setState(() {})); // also catches voice input
+  }
 
   int get _subtotal => _cart.fold(0, (s, l) => s + l.total);
   double get _taxRate => store.shop?.taxRate ?? 0;
@@ -128,11 +135,10 @@ class _BillingScreenState extends State<BillingScreen> {
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: TextField(
                 controller: _search,
-                onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   hintText: 'Search item name or code',
                   prefixIcon: const Icon(Icons.search_rounded),
-                  suffixIcon: _search.text.isEmpty ? null : IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => setState(_search.clear)),
+                  suffixIcon: _search.text.isEmpty ? MicButton(_search) : IconButton(icon: const Icon(Icons.close_rounded), onPressed: _search.clear),
                 ),
               ),
             ),
@@ -146,7 +152,7 @@ class _BillingScreenState extends State<BillingScreen> {
 
   Widget _results() {
     final q = _search.text.trim().toLowerCase();
-    final list = store.products.where((p) => p.name.toLowerCase().contains(q) || p.barcode.contains(q)).toList();
+    final list = store.products.where((p) => p.matches(q)).toList();
     if (list.isEmpty) return const EmptyState(icon: Icons.search_off_rounded, title: 'No product found');
     return ListView.builder(
       itemCount: list.length,
@@ -275,15 +281,16 @@ class _CheckoutSheet extends StatefulWidget {
 }
 
 class _CheckoutSheetState extends State<_CheckoutSheet> {
-  bool _full = true;
+  String _method = 'Cash';
   Customer? _customer;
   final _paid = TextEditingController();
 
+  bool get _full => _method != 'Khata';
   int get _paidAmt => _full ? widget.total : (int.tryParse(_paid.text) ?? 0).clamp(0, widget.total);
 
   void _done() {
     if (!_full && _customer == null) return toast(context, 'Pick a customer to add the balance to their khata');
-    final inv = store.checkout(lines: widget.lines, discount: widget.discount, paid: _paidAmt, customer: _customer);
+    final inv = store.checkout(lines: widget.lines, discount: widget.discount, paid: _paidAmt, customer: _customer, method: _method);
     Navigator.pop(context, inv);
   }
 
@@ -300,18 +307,19 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
           Text(
             'Total ${rs(widget.total)}',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900),
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
           ),
-          const SizedBox(height: 16),
-          const Text('Paid in full?', style: TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 14),
+          const Text('Payment', style: TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
-          SegmentedButton<bool>(
+          SegmentedButton<String>(
             segments: const [
-              ButtonSegment(value: true, label: Text('Yes, paid'), icon: Icon(Icons.payments_rounded)),
-              ButtonSegment(value: false, label: Text('No, udhaar'), icon: Icon(Icons.menu_book_rounded)),
+              ButtonSegment(value: 'Cash', label: Text('Cash'), icon: Icon(Icons.payments_rounded)),
+              ButtonSegment(value: 'Card', label: Text('Card'), icon: Icon(Icons.credit_card_rounded)),
+              ButtonSegment(value: 'Khata', label: Text('Khata'), icon: Icon(Icons.menu_book_rounded)),
             ],
-            selected: {_full},
-            onSelectionChanged: (s) => setState(() => _full = s.first),
+            selected: {_method},
+            onSelectionChanged: (s) => setState(() => _method = s.first),
           ),
           const SizedBox(height: 14),
           Card(
@@ -346,7 +354,7 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
             ),
           ],
           const SizedBox(height: 18),
-          FilledButton(onPressed: _done, child: Text(_full ? 'Confirm · ${rs(widget.total)} received' : 'Confirm · ${rs(due)} on credit')),
+          FilledButton(onPressed: _done, child: Text(_full ? 'Confirm · ${rs(widget.total)} by $_method' : 'Confirm · ${rs(due)} on khata')),
         ],
       ),
     );
